@@ -2,9 +2,12 @@ package net.badgersmc.votes.infrastructure.bukkit
 
 import com.google.common.cache.CacheBuilder
 import net.badgersmc.nexus.i18n.LangService
+import net.badgersmc.votes.application.NameMcGoldPayout
 import net.badgersmc.votes.application.NameMcReward
 import net.badgersmc.votes.application.VoteRepository
 import net.badgersmc.votes.infrastructure.namemc.NameMcAddressKey
+import net.milkbowl.vault.economy.Economy
+import net.milkbowl.vault.economy.EconomyResponse
 import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -76,7 +79,8 @@ class NameMcRewardCommand(
             scheduler.runTask(plugin, Runnable {
                 val player = plugin.server.getPlayer(playerId) ?: return@Runnable
                 player.sendMessage(lang.msg(key))
-                if (!deliverNameMcGold(player, repository, lang) && goldMessage != null) {
+                if (!deliverNameMcGold(player, repository, lang, result == NameMcReward.Result.UNLOCKED)
+                    && goldMessage != null) {
                     player.sendMessage(lang.msg(goldMessage))
                 }
             })
@@ -89,16 +93,37 @@ internal fun deliverNameMcGold(
     player: Player,
     repository: VoteRepository,
     lang: LangService,
+    newlyVerified: Boolean = false,
 ): Boolean {
-    val gold = try {
-        repository.takeNameMcGold(player.uniqueId)
+    val payout = try {
+        NameMcGoldPayout(repository).deliver(player.uniqueId) { amount -> depositNameMcGold(player, amount) }
     } catch (e: RuntimeException) {
-        player.server.logger.log(Level.WARNING, "Could not retrieve pending NameMC gold", e)
-        player.sendMessage(lang.msg("namemc.gold_unavailable"))
-        return true
+        player.server.logger.log(Level.WARNING, "Could not confirm NameMC bank payout for ${player.uniqueId}", e)
+        player.sendMessage(lang.msg("namemc.gold_review"))
+        null
     }
-    if (gold <= 0) return false
-    VoteItemFactory.giveGold(player, gold)
-    player.sendMessage(lang.msg("namemc.gold_received", "amount" to gold.toString()))
+    if (payout is NameMcGoldPayout.Result.Deposited) {
+        val amount = payout.amount.toString()
+        player.sendMessage(lang.msg("namemc.gold_received", "amount" to amount))
+        val announcement = if (newlyVerified) "namemc.announce_claim" else "namemc.announce_gold"
+        player.server.broadcast(lang.msg(announcement, "player" to player.name, "amount" to amount))
+    } else {
+        if (newlyVerified) {
+            player.server.broadcast(lang.msg("namemc.announce_trailmark", "player" to player.name))
+        }
+        if (payout == NameMcGoldPayout.Result.Pending) player.sendMessage(lang.msg("namemc.gold_pending"))
+    }
+    return payout != NameMcGoldPayout.Result.None
+}
+
+private fun depositNameMcGold(player: Player, amount: Int): Boolean {
+    if (!player.server.pluginManager.isPluginEnabled("Vault")) return false
+    val bank = player.server.servicesManager.getRegistration(Economy::class.java)?.provider ?: return false
+    if (bank.name != "EnthusiaCurrency" || !bank.isEnabled) return false
+    val response = bank.depositPlayer(player, amount.toDouble())
+    if (response.type == EconomyResponse.ResponseType.FAILURE && response.amount == 0.0) return false
+    check(response.transactionSuccess() && response.amount == amount.toDouble()) {
+        "Unexpected NameMC bank response: ${response.type}, requested $amount, provider reported ${response.amount}"
+    }
     return true
 }

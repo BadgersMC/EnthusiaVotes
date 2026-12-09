@@ -51,3 +51,5 @@ WHEN a player runs `/namemc claim` THE SYSTEM SHALL verify the NameMC like for t
 
 ### REQ-016 — NameMC Raw Gold
 WHEN a verified player claims the NameMC reward THE SYSTEM SHALL reserve a configurable Raw Gold payout once per client IP and once per player UUID. IF a payout cannot be reserved THE SYSTEM SHALL preserve eligibility for the Trailmark tag. NameMC claims SHALL leave vote totals, streaks, and party progress unchanged.
+
+THE SYSTEM SHALL credit NameMC Raw Gold to the player's EnthusiaCurrency virtual bank and retain the reservation if the bank declines it. THE SYSTEM SHALL announce a newly unlocked Trailmark or a confirmed Raw Gold payment in public chat and include the amount credited. Repeated checks SHALL NOT repeat announcements for an existing unlock or payment.
