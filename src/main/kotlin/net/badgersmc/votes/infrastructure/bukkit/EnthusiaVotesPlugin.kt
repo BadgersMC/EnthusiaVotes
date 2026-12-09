@@ -7,7 +7,9 @@ import net.badgersmc.votes.infrastructure.persistence.DatabaseFactory
 import net.badgersmc.votes.infrastructure.persistence.LocalDatabaseFactory
 import net.badgersmc.votes.infrastructure.persistence.Migrations
 import net.badgersmc.votes.infrastructure.persistence.RemoteDatabaseFactory
-import org.bukkit.Bukkit
+import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
+import org.bukkit.event.server.PluginEnableEvent
 import org.bukkit.plugin.java.JavaPlugin
 
 class EnthusiaVotesPlugin : JavaPlugin() {
@@ -19,6 +21,7 @@ class EnthusiaVotesPlugin : JavaPlugin() {
 
     internal var proxiedDeliveryService: ProxiedDeliveryService? = null
         private set
+    private var placeholdersRegistered = false
 
     override fun onEnable() {
         saveDefaultConfig()
@@ -36,7 +39,7 @@ class EnthusiaVotesPlugin : JavaPlugin() {
 
         server.commandMap.register(
             "vote",
-            VoteBukkitCommand(services.voteCommand, services.bedrockVoteForm, services.lang),
+            VoteBukkitCommand(services.voteCommand, services.bedrockVoteForm, services.lang, services.voteBroadcaster),
         )
 
         server.commandMap.register(
@@ -46,22 +49,34 @@ class EnthusiaVotesPlugin : JavaPlugin() {
 
         server.commandMap.register(
             "evadmin",
-            EVAdminBukkitCommand(services.evAdminCommand),
+            EVAdminBukkitCommand(services.evAdminCommand, services.lang, dataFolder.resolve("lang/en_US.yml")),
         )
 
         server.commandMap.register(
             "votetop",
-            VoteTopBukkitCommand(services.voteTopCommand, services.lang, this),
+            VoteTopBukkitCommand(services.voteTopCommand, this, services.voteBroadcaster),
         )
 
         server.pluginManager.registerEvents(services.voteListener, this)
+        server.commandMap.register(
+            "enthusiavotes",
+            NameMcRewardCommand(
+                services.nameMcReward, services.voteRepository, services.nameMcAddressKey,
+                this, services.lang, services.voteBroadcaster,
+            ),
+        )
         server.pluginManager.registerEvents(services.miningListener, this)
         server.pluginManager.registerEvents(services.offlineVoteLoginListener, this)
 
-        // Register PlaceholderAPI expansion if PAPI is present
-        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            services.placeholderExpansion.register()
-            logger.info("PlaceholderAPI expansion registered.")
+        // STARTUP plugins can enable before PlaceholderAPI even with an explicit dependency.
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onPluginEnable(event: PluginEnableEvent) {
+                if (event.plugin.name == "PlaceholderAPI") registerPlaceholders()
+            }
+        }, this)
+        if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
+            registerPlaceholders()
         }
 
         services.scheduler.start()
@@ -76,14 +91,25 @@ class EnthusiaVotesPlugin : JavaPlugin() {
         if (::services.isInitialized) {
             services.scheduler.stop()
             services.nexusScheduler.cancelAll()
-            if (services.placeholderExpansion.isRegistered()) {
+            if (placeholdersRegistered && services.placeholderExpansion.isRegistered()) {
                 services.placeholderExpansion.unregister()
             }
+            placeholdersRegistered = false
         }
         proxiedDeliveryService?.unregister()
         proxiedDeliveryService = null
         databaseFactory?.close()
         databaseFactory = null
+    }
+
+    private fun registerPlaceholders() {
+        if (placeholdersRegistered) return
+        placeholdersRegistered = services.placeholderExpansion.register()
+        if (placeholdersRegistered) {
+            logger.info("PlaceholderAPI expansion registered.")
+        } else {
+            logger.warning("Could not register the EnthusiaVotes PlaceholderAPI expansion.")
+        }
     }
 
     private fun loadStorageConfig(): StorageConfig {

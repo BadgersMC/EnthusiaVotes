@@ -42,3 +42,20 @@
 
 ### REQ-013 — MiniMessage shadow text
 **Ubiquitous.** THE SYSTEM SHALL use Adventure MiniMessage serialization with shadow wrapper for all user-facing messages matching the EnthusiaMarket presentation style.
+
+### REQ-014 — Vote broadcast lifetime total
+**Event-driven.** WHEN a vote is recorded, THE SYSTEM SHALL broadcast one Enthusia-themed message containing the voter, voting service, updated server-wide lifetime vote total, and the player's current streak; WHEN a mining multiplier is active, THE MESSAGE SHALL include its multiplier and duration. The server total includes votes cast by all players and includes the newly recorded vote.
+
+### REQ-015 — NameMC supporter reward
+WHEN a player runs `/namemc claim` THE SYSTEM SHALL verify the NameMC like for the player's authenticated in-game UUID off the server thread and persist eligibility once. IF verification fails or NameMC is unavailable THE SYSTEM SHALL leave eligibility unchanged and allow a retry. EnthusiaTags consumes `%enthusiavotes_namemc_verified%` for its Trailmark advancement.
+
+### REQ-016 — NameMC Raw Gold
+WHEN a verified player claims the NameMC reward THE SYSTEM SHALL reserve a configurable Raw Gold payout once per client IP and once per player UUID. IF a payout cannot be reserved THE SYSTEM SHALL preserve eligibility for the Trailmark tag. NameMC claims SHALL leave vote totals, streaks, and party progress unchanged.
+
+THE SYSTEM SHALL credit NameMC Raw Gold to the player's EnthusiaCurrency virtual bank and retain the reservation if the bank declines it. THE SYSTEM SHALL announce a newly unlocked Trailmark or a confirmed Raw Gold payment in public chat and include the amount credited. Repeated checks SHALL NOT repeat announcements for an existing unlock or payment.
+
+### REQ-017 — Lifetime voter names
+WHEN a player views the lifetime leaderboard THE SYSTEM SHALL display the latest name recorded in vote history for each ranked UUID. Missing names SHALL display as Unknown player. Lifetime counts, streaks, and monthly ranking behavior SHALL be preserved.
+
+### REQ-018 — Vote broadcast preference
+WHEN a player runs `/vote broadcasts [on|off]` THE SYSTEM SHALL change that player's saved vote broadcast preference. With no argument after `broadcasts`, the command SHALL toggle it. The default SHALL be on. The preference SHALL apply to public vote, reminder, party, monthly standings, and NameMC chat announcements while preserving private messages and reward processing.

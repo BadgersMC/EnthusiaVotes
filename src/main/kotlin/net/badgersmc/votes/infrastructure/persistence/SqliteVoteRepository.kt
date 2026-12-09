@@ -1,6 +1,7 @@
 package net.badgersmc.votes.infrastructure.persistence
 
 import net.badgersmc.votes.application.VoteRepository
+import net.badgersmc.votes.domain.MonthlyVoter
 import net.badgersmc.votes.domain.PlayerStats
 import net.badgersmc.votes.domain.VotePartyState
 import net.badgersmc.votes.domain.VoteRecord
@@ -15,6 +16,50 @@ class SqliteVoteRepository(
 ) : VoteRepository {
 
     private val db get() = databaseFactory.database
+
+    override fun hasNameMcReward(uuid: UUID): Boolean = transaction(db) {
+        !NameMcRewardTable.selectAll().where { NameMcRewardTable.playerUuid eq uuid.toString() }.empty()
+    }
+
+    override fun recordNameMcReward(uuid: UUID): Boolean = transaction(db) {
+        NameMcRewardTable.insertIgnore { it[playerUuid] = uuid.toString() }.insertedCount == 1
+    }
+
+    override fun queueNameMcGold(uuid: UUID, addressKey: String, amount: Int): Boolean = transaction(db) {
+        require(amount > 0)
+        val playerId = uuid.toString()
+        val verified = NameMcRewardTable.selectAll().where { NameMcRewardTable.playerUuid eq playerId }
+        if (verified.empty()) return@transaction false
+        NameMcGoldTable.insertIgnore {
+            it[playerUuid] = playerId
+            it[NameMcGoldTable.addressKey] = addressKey
+            it[pendingGold] = amount
+        }.insertedCount == 1
+    }
+
+    override fun takeNameMcGold(uuid: UUID): Int = transaction(db) {
+        val playerId = uuid.toString()
+        val pending = NameMcGoldTable.selectAll().where { NameMcGoldTable.playerUuid eq playerId }
+            .singleOrNull()?.get(NameMcGoldTable.pendingGold) ?: return@transaction 0
+        if (pending <= 0) return@transaction 0
+        val taken = NameMcGoldTable.update({
+            (NameMcGoldTable.playerUuid eq playerId) and (NameMcGoldTable.pendingGold eq pending)
+        }) {
+            it[pendingGold] = 0
+        }
+        if (taken == 1) pending else 0
+    }
+
+    override fun restoreNameMcGold(uuid: UUID, amount: Int) {
+        require(amount > 0)
+        transaction(db) {
+            check(NameMcGoldTable.update({
+                (NameMcGoldTable.playerUuid eq uuid.toString()) and (NameMcGoldTable.pendingGold eq 0)
+            }) {
+                it[pendingGold] = amount
+            } == 1) { "NameMC gold reservation could not be restored for $uuid" }
+        }
+    }
 
     override fun saveVote(record: VoteRecord) {
         transaction(db) {
@@ -70,6 +115,46 @@ class SqliteVoteRepository(
             .orderBy(PlayerStatsTable.totalVotes, SortOrder.DESC)
             .limit(limit)
             .map { toPlayerStats(it) }
+    }
+
+    override fun getMonthlyVoters(start: Instant, end: Instant, limit: Int): List<MonthlyVoter> = transaction(db) {
+        val count = VoteTable.id.count()
+        val firstVote = VoteTable.timestamp.min()
+        val lastId = VoteTable.id.max()
+        VoteTable.select(VoteTable.playerUuid, count, firstVote, lastId)
+            .where { (VoteTable.timestamp greaterEq start.epochSecond) and (VoteTable.timestamp less end.epochSecond) }
+            .groupBy(VoteTable.playerUuid)
+            .orderBy(count to SortOrder.DESC, firstVote to SortOrder.ASC, VoteTable.playerUuid to SortOrder.ASC)
+            .limit(limit)
+            .toList()
+            .map { row ->
+                val name = VoteTable.select(VoteTable.playerName)
+                    .where { VoteTable.id eq requireNotNull(row[lastId]) }
+                    .single()[VoteTable.playerName]
+                MonthlyVoter(name, row[count])
+            }
+    }
+
+    override fun getLatestVoterName(uuid: UUID): String? = transaction(db) {
+        VoteTable.select(VoteTable.playerName)
+            .where { VoteTable.playerUuid eq uuid.toString() }
+            .orderBy(VoteTable.id, SortOrder.DESC)
+            .limit(1)
+            .singleOrNull()?.get(VoteTable.playerName)
+    }
+
+    override fun getMutedVoteBroadcasts(): Set<UUID> = transaction(db) {
+        MutedVoteBroadcastTable.selectAll().map { UUID.fromString(it[MutedVoteBroadcastTable.playerUuid]) }.toSet()
+    }
+
+    override fun setVoteBroadcasts(uuid: UUID, enabled: Boolean) {
+        transaction(db) {
+            if (enabled) {
+                MutedVoteBroadcastTable.deleteWhere { playerUuid eq uuid.toString() }
+            } else {
+                MutedVoteBroadcastTable.insertIgnore { it[playerUuid] = uuid.toString() }
+            }
+        }
     }
 
     override fun getTotalServerVotes(): Int = transaction(db) {

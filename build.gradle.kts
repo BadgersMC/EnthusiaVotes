@@ -60,6 +60,7 @@ dependencies {
 
     // PlaceholderAPI (optional hook)
     compileOnly("me.clip:placeholderapi:2.11.6")
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
 
     // Testing
     testImplementation(kotlin("test"))

@@ -4,7 +4,6 @@ import net.badgersmc.nexus.i18n.LangService
 import net.badgersmc.votes.domain.PlayerStats
 import net.badgersmc.votes.domain.VoteParty
 import net.badgersmc.votes.domain.VoteRecord
-import net.badgersmc.votes.infrastructure.config.VoteConfig
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.Sound
@@ -16,7 +15,7 @@ class VoteService(
     private val broadcaster: VoteBroadcaster,
     private val goldDelivery: GoldDelivery,
     private val votePartyService: VotePartyService,
-    private val config: VoteConfig,
+    private val config: VoteSettings,
     private val lang: LangService,
 ) {
     private val voteSound: Sound by lazy { parseSound(config.voteSound) }
@@ -46,10 +45,11 @@ class VoteService(
             // Audio cue for individual vote (tabbed-out voters)
             try { player.playSound(player.location, voteSound, 1.0f, 1.0f) } catch (_: Exception) {}
 
-            // Check if they voted on all configured sites today (match by serviceName)
+            // Only sites with a Votifier service name can be checked for a vote.
             val todaysServices = repo.getTodaysServices(playerUuid)
-            val matchedSites = config.voteSites.count { it.serviceName.isNotBlank() && it.serviceName in todaysServices }
-            allSitesComplete = matchedSites >= config.voteSites.size && config.voteSites.isNotEmpty()
+            val trackedSites = config.voteSites.filter { it.serviceName.isNotBlank() }
+            val matchedSites = trackedSites.count { it.serviceName in todaysServices }
+            allSitesComplete = trackedSites.isNotEmpty() && matchedSites >= trackedSites.size
             if (allSitesComplete) {
                 gold += config.allSitesBonusGold
                 try { player.playSound(player.location, allSitesSound, 1.0f, 1.0f) } catch (_: Exception) {}
@@ -80,7 +80,14 @@ class VoteService(
         val baseMultiplier = rewardService.getMiningMultiplier(playerUuid)
         val multiplier = if (allSitesComplete) baseMultiplier + config.allSitesBonusMultiplier else baseMultiplier
 
-        val message = rewardService.buildVoteMessage(playerName, gold, multiplier, newStats.currentStreak, serviceName)
+        val message = rewardService.buildVoteMessage(
+            playerName,
+            gold,
+            multiplier,
+            newStats.currentStreak,
+            repo.getTotalServerVotes(),
+            serviceName,
+        )
         broadcaster.broadcastVote(message)
 
         return VoteResult(

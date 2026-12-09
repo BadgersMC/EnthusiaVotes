@@ -14,11 +14,12 @@ import net.badgersmc.votes.infrastructure.bukkit.VotifierVoteListener
 import net.badgersmc.votes.infrastructure.config.VoteConfig
 import net.badgersmc.votes.infrastructure.config.MariaDbConfig
 import net.badgersmc.votes.infrastructure.config.StorageConfig
-import net.badgersmc.votes.infrastructure.config.VoteSite
 import net.badgersmc.votes.infrastructure.config.VoteSitePresets
 import net.badgersmc.votes.infrastructure.form.BedrockVoteForm
 import net.badgersmc.votes.infrastructure.i18n.EnthusiaVotesLang
 import net.badgersmc.votes.infrastructure.messaging.BukkitVoteBroadcaster
+import net.badgersmc.votes.infrastructure.namemc.NameMcLikeClient
+import net.badgersmc.votes.infrastructure.namemc.NameMcAddressKey
 import net.badgersmc.votes.infrastructure.papi.EnthusiaVotesExpansion
 import net.badgersmc.votes.infrastructure.persistence.DatabaseFactory
 import net.badgersmc.votes.infrastructure.persistence.SqliteVoteRepository
@@ -139,11 +140,18 @@ class ServiceModule(
     }
 
     val votePartyService: VotePartyService by lazy {
-        VotePartyService(voteConfig, plugin, voteRepository, votePartySpeaker)
+        VotePartyService(
+            config = voteConfig,
+            scheduleDeactivation = { duration, task ->
+                plugin.server.scheduler.runTaskLater(plugin, task, duration.seconds * 20)
+            },
+            voteRepository = voteRepository,
+            speaker = votePartySpeaker,
+        )
     }
 
     val voteReminder: VoteReminder by lazy {
-        VoteReminder(voteRepository, lang, plugin)
+        VoteReminder(voteRepository, lang, voteBroadcaster)
     }
 
     val scheduler: VoteScheduler by lazy {
@@ -154,8 +162,8 @@ class ServiceModule(
         RewardService(voteRepository, votePartyService, lang)
     }
 
-    val voteBroadcaster: VoteBroadcaster by lazy {
-        BukkitVoteBroadcaster()
+    val voteBroadcaster: BukkitVoteBroadcaster by lazy {
+        BukkitVoteBroadcaster(voteRepository)
     }
 
     val goldDelivery: GoldDelivery by lazy {
@@ -173,6 +181,8 @@ class ServiceModule(
     val voteCommand: VoteCommand by lazy { VoteCommand(voteRepository, voteConfig, lang, rewardService) }
     val voteSitesCommand: VoteSitesCommand by lazy { VoteSitesCommand(voteRepository, voteConfig, lang) }
     val voteTopCommand: VoteTopCommand by lazy { VoteTopCommand(voteRepository, lang) }
+    val nameMcReward: NameMcReward by lazy { NameMcReward(voteRepository, NameMcLikeClient()::liked) }
+    val nameMcAddressKey: NameMcAddressKey by lazy { NameMcAddressKey(databaseFactory) }
     val evAdminCommand: EVAdminCommand by lazy { EVAdminCommand(votePartyService, voteRepository, lang) }
 
     val voteListener: VotifierVoteListener by lazy {
@@ -184,7 +194,7 @@ class ServiceModule(
     }
 
     val offlineVoteLoginListener: OfflineVoteLoginListener by lazy {
-        OfflineVoteLoginListener(voteRepository, goldDelivery, lang)
+        OfflineVoteLoginListener(voteRepository, goldDelivery, lang, voteBroadcaster)
     }
 
     val placeholderExpansion: EnthusiaVotesExpansion by lazy {

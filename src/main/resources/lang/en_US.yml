@@ -1,9 +1,14 @@
 # EnthusiaVotes — en_US locale.
 
-prefix: "<gradient:#FF7272:#FFC976><shadow:#000000:1>[Vot</shadow></gradient><#FFC976><shadow:#000000:1>es]</shadow></#FFC976> "
+prefix: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E>[Votes]</gradient></shadow> "
 
 vote:
-  reminder: "<shadow:#000000:1><gradient:#FF7272:#FFC976>▶</gradient> <yellow>Don't forget to vote! Total server votes: <white><total></white>  <click:run_command:'/votesites'><green>[Click to see sites]</green></click></yellow></shadow>"
+  broadcasts_link: "<click:run_command:'/vote broadcasts'><#FFD36A>[Toggle vote broadcasts]</#FFD36A></click>"
+  broadcasts_usage: "<#FFD36A>Usage: /vote broadcasts [on|off]</#FFD36A>"
+  broadcasts_on: "<#FFD36A>Vote broadcasts enabled.</#FFD36A>"
+  broadcasts_off: "<#FFD36A>Vote broadcasts muted. Run /vote broadcasts on to turn them back on.</#FFD36A>"
+  broadcasts_unavailable: "<#D2C8BC>Could not save your vote broadcast preference. Try again shortly.</#D2C8BC>"
+  reminder: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>[Broadcast]</bold></gradient> <#FFF1D6>Vote for Enthusia! Lifetime votes: <#FFC62E><total></#FFC62E></#FFF1D6> <click:run_command:'/votesites'><#FFD36A><bold>[Vote Sites]</bold></#FFD36A></click></shadow>"
   stats:
     header: "<shadow:#000000:1><gold>▶</gold> <yellow>Your Vote Stats, <player></yellow></shadow>"
     total: "<shadow:#000000:1> <gray>Total Votes:</gray> <white><total></white></shadow>"
@@ -11,22 +16,43 @@ vote:
     best: "<shadow:#000000:1> <gray>Best Streak:</gray> <white><best></white></shadow>"
     multiplier: "<shadow:#000000:1> <gray>Mining Multiplier:</gray> <white><multiplier>x</white></shadow>"
     empty_separator: "<shadow:#000000:1></shadow>"
-    site_header: "<shadow:#000000:1><gold>▶</gold> <yellow>Vote Sites</yellow></shadow>"
-    site_entry_voted: "<shadow:#000000:1> <green>[✓]</green> <gray><name></gray>  <dark_gray>[Already Voted]</dark_gray></shadow>"
-    site_entry_unvoted: "<shadow:#000000:1> <#AAAAAA>[✗]</#AAAAAA> <gray><name></gray>  <click:open_url:'<url>'><green><bold>[Click Here]</bold></green></click></shadow>"
+    site_header: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>Enthusia Vote Sites</bold></gradient></shadow>"
+    site_entry_voted: "<shadow:#000000:1><#FFC62E>[✓]</#FFC62E> <#FFF1D6><name></#FFF1D6> <#D2C8BC>[Already voted]</#D2C8BC></shadow>"
+    site_entry_unvoted: "<shadow:#000000:1><#FF7A00>›</#FF7A00> <#FFF1D6><name></#FFF1D6> <click:open_url:'<url>'><#FFD36A><bold>[Vote]</bold></#FFD36A></click></shadow>"
+    site_entry_untracked: "<shadow:#000000:1><#FF7A00>›</#FF7A00> <#FFF1D6><name></#FFF1D6> <click:open_url:'<url>'><#FFD36A><bold>[Open Vote Page]</bold></#FFD36A></click> <#D2C8BC>(untracked)</#D2C8BC></shadow>"
+
+namemc:
+  vote_link: "<shadow:#000000:1><click:run_command:'/namemc'><#FFD36A>[NameMC Supporter Reward]</#FFD36A></click></shadow>"
+  help: "<shadow:#000000:1><#FF7A00><bold>NameMC</bold></#FF7A00> <#FFF1D6>Like Enthusia with your linked Java profile, then run <click:run_command:'/namemc claim'><#FFD36A>/namemc claim</#FFD36A></click>. <click:open_url:'https://namemc.com/server/enthusia.net'><#FFD36A>[Open NameMC]</#FFD36A></click></#FFF1D6></shadow>"
+  cooldown: "<#D2C8BC>Wait 15 seconds between NameMC checks.</#D2C8BC>"
+  unlocked: "<shadow:#000000:1><#FF7A00><bold>NameMC</bold></#FF7A00> <#FFF1D6>Like verified! Claim the Trailmark tag in Enthusia Advancements.</#FFF1D6></shadow>"
+  already_unlocked: "<#FFF1D6>Your NameMC like is already verified. Trailmark is available through Enthusia Advancements.</#FFF1D6>"
+  unavailable: "<#D2C8BC>Could not check your NameMC reward right now. Try again shortly.</#D2C8BC>"
+  gold_received: "<#FFB14D>NameMC reward </#FFB14D><#FFF1D6>+<amount> Raw Gold deposited into your bank.</#FFF1D6>"
+  gold_pending: "<#D2C8BC>Your Raw Gold is pending. Try /namemc claim again when the bank is available.</#D2C8BC>"
+  gold_review: "<#D2C8BC>We couldn't confirm your Raw Gold payout. Please contact staff so they can check it.</#D2C8BC>"
+  announce_claim: "<#FF7A00><bold>NameMC</bold></#FF7A00> <#FFF1D6><player> unlocked the <#FFD36A>Trailmark</#FFD36A> tag and earned <#FFD36A><amount> Raw Gold</#FFD36A> in their bank!</#FFF1D6>"
+  announce_trailmark: "<#FF7A00><bold>NameMC</bold></#FF7A00> <#FFF1D6><player> unlocked the <#FFD36A>Trailmark</#FFD36A> tag!</#FFF1D6>"
+  announce_gold: "<#FF7A00><bold>NameMC</bold></#FF7A00> <#FFF1D6><player> claimed <#FFD36A><amount> Raw Gold</#FFD36A> for their bank!</#FFF1D6>"
+  gold_already_claimed: "<#D2C8BC>The NameMC Raw Gold reward has already been claimed by this profile or IP address.</#D2C8BC>"
+  gold_unavailable: "<#D2C8BC>Could not check your NameMC Raw Gold reward. Try /namemc claim again shortly.</#D2C8BC>"
 
 votetop:
-  header: "<shadow:#000000:1><gold>▶</gold> <yellow>Top Voters</yellow></shadow>"
-  entry: "<shadow:#000000:1> <gray><rank>.</gray> <white><uuid></white> <gray><votes> votes (streak: <streak>)</gray></shadow>"
+  month_header: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>Enthusia Top Voters</bold></gradient> <#D2C8BC>· <month> UTC</#D2C8BC></shadow>"
+  month_empty: "<#D2C8BC>No votes recorded for this month.</#D2C8BC>"
+  month_entry: "<#FFC62E><rank>.</#FFC62E> <#FFF1D6><player></#FFF1D6> <#D2C8BC>· <votes> votes</#D2C8BC>"
+  header: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>Enthusia Top Voters</bold></gradient> <#D2C8BC>· Lifetime</#D2C8BC></shadow>"
+  entry: "<shadow:#000000:1><#FFC62E><rank>.</#FFC62E> <#FFF1D6><player></#FFF1D6> <#D2C8BC>· <votes> votes · Streak <streak></#D2C8BC></shadow>"
 
 votesites:
-  header: "<shadow:#000000:1><gold>▶</gold> <yellow>Vote for us!</yellow></shadow>"
-  site_entry_voted: "<shadow:#000000:1> <green>[✓]</green> <gray><name></gray>  <dark_gray>[Already Voted]</dark_gray></shadow>"
-  site_entry_unvoted: "<shadow:#000000:1> <#AAAAAA>[✗]</#AAAAAA> <gray><name></gray>  <click:open_url:'<url>'><green><bold>[Click Here]</bold></green></click></shadow>"
+  header: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>Enthusia Vote Sites</bold></gradient></shadow>"
+  site_entry_voted: "<shadow:#000000:1><#FFC62E>[✓]</#FFC62E> <#FFF1D6><name></#FFF1D6> <#D2C8BC>[Already voted]</#D2C8BC></shadow>"
+  site_entry_unvoted: "<shadow:#000000:1><#FF7A00>›</#FF7A00> <#FFF1D6><name></#FFF1D6> <click:open_url:'<url>'><#FFD36A><bold>[Vote]</bold></#FFD36A></click></shadow>"
+  site_entry_untracked: "<shadow:#000000:1><#FF7A00>›</#FF7A00> <#FFF1D6><name></#FFF1D6> <click:open_url:'<url>'><#FFD36A><bold>[Open Vote Page]</bold></#FFD36A></click> <#D2C8BC>(untracked)</#D2C8BC></shadow>"
 
 admin:
   header: "<shadow:#000000:1><gold>=== EnthusiaVotes Admin ===</gold></shadow>"
-  unknown_subcommand: "<red>Unknown subcommand. Use forceparty, stats, or reload.</red>"
+  unknown_subcommand: "<red>Unknown subcommand. Use forceparty, stats, party, or reload.</red>"
   forceparty:
     success: "<shadow:#000000:1><green>Vote Party manually activated!</green></shadow>"
   stats:
@@ -39,14 +65,14 @@ admin:
     inactive: "<shadow:#000000:1><gold>Vote Party Status</gold>: <gray><current>/<threshold> votes (<remaining> to go)</gray></shadow>"
 
 voteparty:
-  broadcast: "<shadow:#000000:1><gradient:gold:yellow>VOTE PARTY!</gradient> Mining multipliers are now <gold>doubled</gold> for <aqua><minutes> minutes</aqua>!</shadow>"
-  reward_message: "<shadow:#000000:1><yellow><player></yellow> voted on <aqua><service></aqua>!<streak_text></shadow>"
-  reward_message_multiplier: "<shadow:#000000:1><yellow><player></yellow> voted on <aqua><service></aqua>!<streak_text> — <gold><multiplier>x mining for 20m!</gold></shadow>"
-  streak_suffix: "<shadow:#000000:1> <gray>Streak: <streak> 🔥</gray></shadow>"
+  broadcast: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>✦ VOTE PARTY! ✦</bold></gradient> <#FFF1D6>Mining multipliers are now <#FFC62E><bold>doubled</bold></#FFC62E> for <#FFC62E><minutes> minutes</#FFC62E>!</#FFF1D6></shadow>"
+  reward_message: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>[Broadcast]</bold></gradient> <white>Thanks <#FF7A00><player></#FF7A00> for voting on <#FFD36A><service></#FFD36A>!</white> <#E8DDCF>Server lifetime votes: <#FFC62E><server_total></#FFC62E>. <#D2C8BC>Streak:</#D2C8BC> <#FFC62E><streak></#FFC62E></#E8DDCF></shadow>"
+  reward_message_multiplier: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>[Broadcast]</bold></gradient> <white>Thanks <#FF7A00><player></#FF7A00> for voting on <#FFD36A><service></#FFD36A>!</white> <#E8DDCF>Server lifetime votes: <#FFC62E><server_total></#FFC62E>. <#D2C8BC>Streak:</#D2C8BC> <#FFC62E><streak></#FFC62E> <dark_gray>•</dark_gray> <green><multiplier>x mining for 20m!</green></#E8DDCF></shadow>"
+  streak_suffix: "<shadow:#000000:1> <#D2C8BC>Streak:</#D2C8BC> <#FFC62E><streak></#FFC62E></shadow>"
   multiplier_info: "<shadow:#000000:1><gray>Streak 3-6: 1.5x | 7-29: 2x | 30+: 3x | VoteParty: 2x</gray></shadow>"
   mining_multiplier_active: "<shadow:#000000:1><green>Mining multiplier active: <multiplier>x</green></shadow>"
   offline_delivery: "<shadow:#000000:1><green>You received <gold><amount> Raw Gold</gold> from previous votes!</green></shadow>"
-  all_sites_bonus: "<shadow:#000000:1><gradient:#FF7272:#FFC976>✦ ALL SITES COMPLETE!</gradient> <green>+<gold><bonus> Bonus Gold</gold> for voting on all sites today!</green></shadow>"
+  all_sites_bonus: "<shadow:#000000:1><gradient:#FF5A00:#FFC62E><bold>✦ ALL SITES COMPLETE! ✦</bold></gradient> <green>+<#FFC62E><bold><bonus> Bonus Gold</bold></#FFC62E> for voting on all sites today!</green></shadow>"
 
 bedrock:
   form:
