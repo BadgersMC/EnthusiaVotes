@@ -50,6 +50,17 @@ class SqliteVoteRepository(
         if (taken == 1) pending else 0
     }
 
+    override fun restoreNameMcGold(uuid: UUID, amount: Int) {
+        require(amount > 0)
+        transaction(db) {
+            check(NameMcGoldTable.update({
+                (NameMcGoldTable.playerUuid eq uuid.toString()) and (NameMcGoldTable.pendingGold eq 0)
+            }) {
+                it[pendingGold] = amount
+            } == 1) { "NameMC gold reservation could not be restored for $uuid" }
+        }
+    }
+
     override fun saveVote(record: VoteRecord) {
         transaction(db) {
             SchemaUtils.create(VoteTable, PlayerStatsTable, OfflineVoteTable)

@@ -1,6 +1,7 @@
 package architecture
 
 import net.badgersmc.votes.application.NameMcReward
+import net.badgersmc.votes.application.NameMcGoldPayout
 import net.badgersmc.votes.infrastructure.bukkit.VoteItemFactory
 import net.badgersmc.votes.infrastructure.namemc.NameMcAddressKey
 import net.badgersmc.votes.infrastructure.persistence.LocalDatabaseFactory
@@ -17,12 +18,47 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class NameMcRewardTest {
     @TempDir
     lateinit var storage: Path
+
+    @Test
+    fun `a rejected bank payment remains pending and a successful retry pays once`() {
+        val factory = LocalDatabaseFactory(storage.toFile(), "votes.db")
+        Migrations.run(factory.database)
+        val repository = SqliteVoteRepository(factory)
+        val profile = UUID.randomUUID()
+        repository.recordNameMcReward(profile)
+        assertTrue(repository.queueNameMcGold(profile, "a".repeat(64), 2000))
+
+        val payout = NameMcGoldPayout(repository)
+        assertEquals(NameMcGoldPayout.Result.Pending, payout.deliver(profile) { false })
+        var deposited = 0
+        assertEquals(NameMcGoldPayout.Result.Deposited(2000), payout.deliver(profile) {
+            deposited += it
+            true
+        })
+        assertEquals(NameMcGoldPayout.Result.None, payout.deliver(profile) { error("Duplicate payout") })
+        assertEquals(2000, deposited)
+    }
+
+    @Test
+    fun `an uncertain bank response does not automatically pay a second time`() {
+        val factory = LocalDatabaseFactory(storage.toFile(), "votes.db")
+        Migrations.run(factory.database)
+        val repository = SqliteVoteRepository(factory)
+        val profile = UUID.randomUUID()
+        repository.recordNameMcReward(profile)
+        assertTrue(repository.queueNameMcGold(profile, "b".repeat(64), 16))
+
+        val payout = NameMcGoldPayout(repository)
+        assertFailsWith<IllegalStateException> { payout.deliver(profile) { error("Unknown bank outcome") } }
+        assertEquals(NameMcGoldPayout.Result.None, payout.deliver(profile) { error("Duplicate payout") })
+    }
 
     @Test
     fun `configured gold reward is split into full stacks and a remainder`() {

@@ -71,3 +71,11 @@ Key services:
 - `ProxiedDeliveryService` — wraps `BukkitGoldDelivery`, implements `GoldDelivery` + `VotePartySpeaker` + `PluginMessageListener`
 - `VoteReminder` — `Runnable`, 6000-tick interval via `runTaskTimer`
 - `VotePartyService` — `AtomicInteger` counter, persists state on every change
+
+## NameMC delivery and verification
+
+EnthusiaVotes installs its PlaceholderAPI expansion immediately if PlaceholderAPI is enabled, or on its enable event. SMP's December 9 boot enabled EnthusiaVotes at 00:01:16 and PlaceholderAPI at 00:01:20. Both the lifetime vote and NameMC placeholders stayed unexpanded with the previous registration code.
+
+NameMC uses the existing saved verification and one-time gold reservation. The EnthusiaCurrency Vault provider credits the player's virtual balance. A definite bank rejection restores the pending amount, while an uncertain outcome is logged for reconciliation to prevent double credit. Ordinary vote payouts keep their existing delivery.
+
+The regression suite covers shared-address claims, a rejected bank payment followed by a successful retry, and preventing duplicate credit after an uncertain response. Production rollout and live redemption verification are pending.

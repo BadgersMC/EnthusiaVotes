@@ -12,6 +12,7 @@ interface VoteRepository {
     fun recordNameMcReward(uuid: UUID): Boolean
     fun queueNameMcGold(uuid: UUID, addressKey: String, amount: Int): Boolean
     fun takeNameMcGold(uuid: UUID): Int
+    fun restoreNameMcGold(uuid: UUID, amount: Int)
     fun saveVote(record: VoteRecord)
     fun activateMultiplier(uuid: UUID): PlayerStats
     fun getStats(uuid: UUID): PlayerStats
