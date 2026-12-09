@@ -17,6 +17,39 @@ class SqliteVoteRepository(
 
     private val db get() = databaseFactory.database
 
+    override fun hasNameMcReward(uuid: UUID): Boolean = transaction(db) {
+        !NameMcRewardTable.selectAll().where { NameMcRewardTable.playerUuid eq uuid.toString() }.empty()
+    }
+
+    override fun recordNameMcReward(uuid: UUID): Boolean = transaction(db) {
+        NameMcRewardTable.insertIgnore { it[playerUuid] = uuid.toString() }.insertedCount == 1
+    }
+
+    override fun queueNameMcGold(uuid: UUID, addressKey: String, amount: Int): Boolean = transaction(db) {
+        require(amount > 0)
+        val playerId = uuid.toString()
+        val verified = NameMcRewardTable.selectAll().where { NameMcRewardTable.playerUuid eq playerId }
+        if (verified.empty()) return@transaction false
+        NameMcGoldTable.insertIgnore {
+            it[playerUuid] = playerId
+            it[NameMcGoldTable.addressKey] = addressKey
+            it[pendingGold] = amount
+        }.insertedCount == 1
+    }
+
+    override fun takeNameMcGold(uuid: UUID): Int = transaction(db) {
+        val playerId = uuid.toString()
+        val pending = NameMcGoldTable.selectAll().where { NameMcGoldTable.playerUuid eq playerId }
+            .singleOrNull()?.get(NameMcGoldTable.pendingGold) ?: return@transaction 0
+        if (pending <= 0) return@transaction 0
+        val taken = NameMcGoldTable.update({
+            (NameMcGoldTable.playerUuid eq playerId) and (NameMcGoldTable.pendingGold eq pending)
+        }) {
+            it[pendingGold] = 0
+        }
+        if (taken == 1) pending else 0
+    }
+
     override fun saveVote(record: VoteRecord) {
         transaction(db) {
             SchemaUtils.create(VoteTable, PlayerStatsTable, OfflineVoteTable)

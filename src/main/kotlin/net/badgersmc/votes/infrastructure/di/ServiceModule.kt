@@ -18,6 +18,8 @@ import net.badgersmc.votes.infrastructure.config.VoteSitePresets
 import net.badgersmc.votes.infrastructure.form.BedrockVoteForm
 import net.badgersmc.votes.infrastructure.i18n.EnthusiaVotesLang
 import net.badgersmc.votes.infrastructure.messaging.BukkitVoteBroadcaster
+import net.badgersmc.votes.infrastructure.namemc.NameMcLikeClient
+import net.badgersmc.votes.infrastructure.namemc.NameMcAddressKey
 import net.badgersmc.votes.infrastructure.papi.EnthusiaVotesExpansion
 import net.badgersmc.votes.infrastructure.persistence.DatabaseFactory
 import net.badgersmc.votes.infrastructure.persistence.SqliteVoteRepository
@@ -179,6 +181,8 @@ class ServiceModule(
     val voteCommand: VoteCommand by lazy { VoteCommand(voteRepository, voteConfig, lang, rewardService) }
     val voteSitesCommand: VoteSitesCommand by lazy { VoteSitesCommand(voteRepository, voteConfig, lang) }
     val voteTopCommand: VoteTopCommand by lazy { VoteTopCommand(voteRepository, lang) }
+    val nameMcReward: NameMcReward by lazy { NameMcReward(voteRepository, NameMcLikeClient()::liked) }
+    val nameMcAddressKey: NameMcAddressKey by lazy { NameMcAddressKey(databaseFactory) }
     val evAdminCommand: EVAdminCommand by lazy { EVAdminCommand(votePartyService, voteRepository, lang) }
 
     val voteListener: VotifierVoteListener by lazy {
